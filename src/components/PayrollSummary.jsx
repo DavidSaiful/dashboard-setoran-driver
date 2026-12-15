@@ -44,7 +44,7 @@ export default function PayrollSummary({ records }) {
               Rekap Gajian Per 10 Hari
             </h2>
             <p className="text-xs text-slate-500">
-              Otomatis dikelompokkan per tgl 1–10, 11–20, dan 21–akhir bulan (Driver 40% · Pemilik 60%)
+              Sesuai cut-off Excel: Periode 1 (30/31–9), Periode 2 (10–19), Periode 3 (20–29) · Driver 40% / Pemilik 60%
             </p>
           </div>
         </div>

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { RAW_EXCEL_CSV, INITIAL_DEBTS } from './data/rawExcelData';
 import { parseCsvText, exportRecordsToExcel } from './utils/excelParser';
-import { formatMonthLabel, formatMonthShort } from './utils/formatters';
+import { formatMonthLabel, formatMonthShort, getPayrollPeriod } from './utils/formatters';
 import {
   isSupabaseConfigured,
   supabase,
@@ -241,6 +241,11 @@ export default function App() {
   const filteredRecords = useMemo(() => {
     if (selectedMonth === 'ALL') return records;
     return records.filter((r) => r.tanggal.startsWith(selectedMonth));
+  }, [records, selectedMonth]);
+
+  const payrollRecords = useMemo(() => {
+    if (selectedMonth === 'ALL') return records;
+    return records.filter((r) => getPayrollPeriod(r.tanggal).monthKey === selectedMonth);
   }, [records, selectedMonth]);
 
   const stats = useMemo(() => {
@@ -587,11 +592,11 @@ export default function App() {
               isMonthlyView={selectedMonth === 'ALL'}
               stats={stats}
             />
-            <PayrollSummary records={filteredRecords.slice(-60)} />
+            <PayrollSummary records={payrollRecords.slice(-60)} />
           </>
         )}
 
-        {activeTab === 'payroll' && <PayrollSummary records={filteredRecords} />}
+        {activeTab === 'payroll' && <PayrollSummary records={payrollRecords} />}
 
         {activeTab === 'daily' && (
           <DailyTable

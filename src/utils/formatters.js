@@ -51,29 +51,59 @@ export function formatMonthShort(monthKey) {
 
 export function getPayrollPeriod(isoDate) {
   const [y, m, d] = isoDate.split('-').map(Number);
-  if (d <= 10) {
+
+  // Sesuai cut-off Excel:
+  // - Periode 1 (Gaji Tgl 10): tgl 30/31 bulan sebelumnya s/d tgl 9 bulan ini
+  // - Periode 2 (Gaji Tgl 20): tgl 10 s/d tgl 19 bulan ini
+  // - Periode 3 (Gaji Tgl 30): tgl 20 s/d tgl 29 bulan ini
+  if (d >= 30) {
+    const nextY = m === 12 ? y + 1 : y;
+    const nextM = m === 12 ? 1 : m + 1;
+    const prevName = BULAN_SHORT[m - 1];
+    const nextName = BULAN_SHORT[nextM - 1];
+    const monthKey = `${nextY}-${String(nextM).padStart(2, '0')}`;
     return {
-      key: `${y}-${String(m).padStart(2, '0')}-P1`,
-      label: `Periode 1 (1–10 ${BULAN_SHORT[m - 1]} ${y})`,
-      shortLabel: `1–10 ${BULAN_SHORT[m - 1]}`,
-      monthKey: `${y}-${String(m).padStart(2, '0')}`,
+      key: `${monthKey}-P1`,
+      label: `Periode 1 (30 ${prevName}–9 ${nextName} ${nextY})`,
+      shortLabel: `30 ${prevName}–9 ${nextName}`,
+      monthKey,
       order: 1,
     };
   }
-  if (d <= 20) {
+
+  if (d <= 9) {
+    const prevM = m === 1 ? 12 : m - 1;
+    const prevName = BULAN_SHORT[prevM - 1];
+    const curName = BULAN_SHORT[m - 1];
+    const monthKey = `${y}-${String(m).padStart(2, '0')}`;
     return {
-      key: `${y}-${String(m).padStart(2, '0')}-P2`,
-      label: `Periode 2 (11–20 ${BULAN_SHORT[m - 1]} ${y})`,
-      shortLabel: `11–20 ${BULAN_SHORT[m - 1]}`,
-      monthKey: `${y}-${String(m).padStart(2, '0')}`,
+      key: `${monthKey}-P1`,
+      label: `Periode 1 (30 ${prevName}–9 ${curName} ${y})`,
+      shortLabel: `30 ${prevName}–9 ${curName}`,
+      monthKey,
+      order: 1,
+    };
+  }
+
+  if (d <= 19) {
+    const curName = BULAN_SHORT[m - 1];
+    const monthKey = `${y}-${String(m).padStart(2, '0')}`;
+    return {
+      key: `${monthKey}-P2`,
+      label: `Periode 2 (10–19 ${curName} ${y})`,
+      shortLabel: `10–19 ${curName}`,
+      monthKey,
       order: 2,
     };
   }
+
+  const curName = BULAN_SHORT[m - 1];
+  const monthKey = `${y}-${String(m).padStart(2, '0')}`;
   return {
-    key: `${y}-${String(m).padStart(2, '0')}-P3`,
-    label: `Periode 3 (21–Akhir ${BULAN_SHORT[m - 1]} ${y})`,
-    shortLabel: `21–Akhir ${BULAN_SHORT[m - 1]}`,
-    monthKey: `${y}-${String(m).padStart(2, '0')}`,
+    key: `${monthKey}-P3`,
+    label: `Periode 3 (20–29 ${curName} ${y})`,
+    shortLabel: `20–29 ${curName}`,
+    monthKey,
     order: 3,
   };
 }
