@@ -8,11 +8,14 @@ import {
   Trash2,
   MessageCircle,
   Cloud,
+  FileSpreadsheet,
+  ExternalLink,
 } from 'lucide-react';
 import { formatDateID, formatRupiah } from '../utils/formatters';
 import { deriveStatus } from '../utils/excelParser';
 import { compressImageFile } from '../utils/imageCompressor';
 import { isSupabaseConfigured } from '../lib/supabase';
+import { GOOGLE_SHEET_VIEW_URL } from '../lib/googleSheets';
 
 export default function DriverInputPage({ onSubmitRecord }) {
   const today = new Date().toISOString().slice(0, 10);
@@ -207,6 +210,17 @@ export default function DriverInputPage({ onSubmitRecord }) {
               Kirim Rekap ke WhatsApp Pemilik
             </a>
 
+            <a
+              href={GOOGLE_SHEET_VIEW_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 py-2.5 text-sm font-bold text-emerald-700 transition hover:bg-emerald-100"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              Lihat Laporan Google Drive
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+
             <button
               type="button"
               onClick={handleResetForm}
@@ -242,6 +256,17 @@ export default function DriverInputPage({ onSubmitRecord }) {
               </p>
             </div>
           </div>
+
+          <a
+            href={GOOGLE_SHEET_VIEW_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
+            title="Buka Laporan Grab di Google Drive"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            Lihat Laporan
+          </a>
         </div>
 
         <form

@@ -13,6 +13,7 @@ import {
   Cloud,
   CloudOff,
   Lock,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { RAW_EXCEL_CSV, INITIAL_DEBTS } from './data/rawExcelData';
 import { parseCsvText, exportRecordsToExcel } from './utils/excelParser';
@@ -29,6 +30,10 @@ import {
   syncDebtsCloud,
   dbToRecord,
 } from './lib/supabase';
+import {
+  GOOGLE_SHEET_VIEW_URL,
+  syncRecordToGoogleSheet,
+} from './lib/googleSheets';
 import KpiCards from './components/KpiCards';
 import ChartsSection from './components/ChartsSection';
 import PayrollSummary from './components/PayrollSummary';
@@ -331,6 +336,7 @@ export default function App() {
     if (isSupabaseConfigured) {
       await upsertRecord(record);
     }
+    syncRecordToGoogleSheet(record);
     setRecords((prev) => {
       const map = new Map(prev.map((r) => [r.id, r]));
       map.set(record.id, record);
@@ -507,6 +513,17 @@ export default function App() {
                 ))}
               </select>
             </div>
+
+            <a
+              href={GOOGLE_SHEET_VIEW_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+              title="Buka Laporan Google Drive"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              Google Drive
+            </a>
 
             <button
               onClick={handleCopyDriverLink}
