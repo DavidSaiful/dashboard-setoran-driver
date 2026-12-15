@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { X, Camera, Receipt, Trash2 } from 'lucide-react';
 import { formatRupiah } from '../utils/formatters';
 import { deriveStatus } from '../utils/excelParser';
+import { compressImageFile } from '../utils/imageCompressor';
 
 export default function EntryModal({ isOpen, initialData, onClose, onSave }) {
   const [tanggal, setTanggal] = useState('');
@@ -11,6 +12,8 @@ export default function EntryModal({ isOpen, initialData, onClose, onSave }) {
   const [bensin, setBensin] = useState(0);
   const [ovoTf, setOvoTf] = useState(0);
   const [keterangan, setKeterangan] = useState('');
+  const [screenshotApp, setScreenshotApp] = useState('');
+  const [buktiTfImg, setBuktiTfImg] = useState('');
 
   useEffect(() => {
     if (initialData) {
@@ -21,6 +24,8 @@ export default function EntryModal({ isOpen, initialData, onClose, onSave }) {
       setBensin(initialData.bensin);
       setOvoTf(initialData.ovoTf);
       setKeterangan(initialData.keterangan || '');
+      setScreenshotApp(initialData.screenshotApp || '');
+      setBuktiTfImg(initialData.buktiTfImg || '');
     } else {
       const today = new Date().toISOString().slice(0, 10);
       setTanggal(today);
@@ -30,6 +35,8 @@ export default function EntryModal({ isOpen, initialData, onClose, onSave }) {
       setBensin(0);
       setOvoTf(0);
       setKeterangan('');
+      setScreenshotApp('');
+      setBuktiTfImg('');
     }
   }, [initialData, isOpen]);
 
@@ -39,6 +46,18 @@ export default function EntryModal({ isOpen, initialData, onClose, onSave }) {
   const jumlah = Math.max(0, total - Number(gas || 0) - Number(bensin || 0));
   const selisih = Number(ovoTf || 0) - jumlah;
   const gaji40 = Math.round(jumlah * 0.4);
+
+  const handleImage = async (e, type) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await compressImageFile(file);
+      if (type === 'app') setScreenshotApp(dataUrl);
+      else setBuktiTfImg(dataUrl);
+    } catch {
+      // ignore invalid file
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -55,6 +74,8 @@ export default function EntryModal({ isOpen, initialData, onClose, onSave }) {
       ovoTf: Number(ovoTf || 0),
       selisih,
       keterangan: keterangan.trim(),
+      screenshotApp,
+      buktiTfImg,
     };
     record.status = deriveStatus(record);
     onSave(record);
@@ -62,8 +83,8 @@ export default function EntryModal({ isOpen, initialData, onClose, onSave }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-2xl bg-white shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-xs">
+      <div className="my-8 w-full max-w-lg rounded-2xl bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <h3 className="text-base font-bold text-slate-900">
             {initialData ? 'Edit Data Harian' : 'Tambah Data Setoran Harian'}
@@ -159,6 +180,74 @@ export default function EntryModal({ isOpen, initialData, onClose, onSave }) {
                   Pas
                 </button>
               </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Screenshot Aplikasi
+              </label>
+              {screenshotApp ? (
+                <div className="relative overflow-hidden rounded-xl border border-slate-200">
+                  <img
+                    src={screenshotApp}
+                    alt="SS Aplikasi"
+                    className="h-24 w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setScreenshotApp('')}
+                    className="absolute top-1.5 right-1.5 rounded-md bg-rose-600 p-1 text-white"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </div>
+              ) : (
+                <label className="flex h-24 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs font-medium text-slate-500 hover:border-indigo-400">
+                  <Camera className="mb-1 h-4 w-4 text-indigo-500" />
+                  Upload SS App
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleImage(e, 'app')}
+                    className="hidden"
+                  />
+                </label>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Bukti Transfer
+              </label>
+              {buktiTfImg ? (
+                <div className="relative overflow-hidden rounded-xl border border-slate-200">
+                  <img
+                    src={buktiTfImg}
+                    alt="Bukti TF"
+                    className="h-24 w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setBuktiTfImg('')}
+                    className="absolute top-1.5 right-1.5 rounded-md bg-rose-600 p-1 text-white"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </div>
+              ) : (
+                <label className="flex h-24 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs font-medium text-slate-500 hover:border-emerald-400">
+                  <Receipt className="mb-1 h-4 w-4 text-emerald-600" />
+                  Upload Bukti TF
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleImage(e, 'tf')}
+                    className="hidden"
+                  />
+                </label>
+              )}
             </div>
           </div>
 
