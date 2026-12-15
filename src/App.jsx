@@ -12,6 +12,7 @@ import {
   Smartphone,
   Cloud,
   CloudOff,
+  Lock,
 } from 'lucide-react';
 import { RAW_EXCEL_CSV, INITIAL_DEBTS } from './data/rawExcelData';
 import { parseCsvText, exportRecordsToExcel } from './utils/excelParser';
@@ -36,9 +37,11 @@ import DebtTracker from './components/DebtTracker';
 import EntryModal from './components/EntryModal';
 import ImportModal from './components/ImportModal';
 import DriverInputPage from './components/DriverInputPage';
+import OwnerPinGate from './components/OwnerPinGate';
 
 const STORAGE_RECORDS_KEY = 'driver_dashboard_records_v1';
 const STORAGE_DEBTS_KEY = 'driver_dashboard_debts_v1';
+const STORAGE_OWNER_UNLOCKED = 'driver_dashboard_owner_unlocked_v1';
 
 function loadInitialRecords() {
   try {
@@ -82,6 +85,13 @@ function isDriverRoute() {
 
 export default function App() {
   const [driverMode, setDriverMode] = useState(isDriverRoute);
+  const [ownerUnlocked, setOwnerUnlocked] = useState(() => {
+    try {
+      return localStorage.getItem(STORAGE_OWNER_UNLOCKED) === '1';
+    } catch {
+      return false;
+    }
+  });
   const [records, setRecords] = useState(loadInitialRecords);
   const [debts, setDebts] = useState(loadInitialDebts);
   const [activeTab, setActiveTab] = useState('overview');
@@ -405,11 +415,33 @@ export default function App() {
     showToast('Data dikembalikan ke file Excel bawaan.');
   };
 
+  const handleUnlockOwner = () => {
+    setOwnerUnlocked(true);
+    try {
+      localStorage.setItem(STORAGE_OWNER_UNLOCKED, '1');
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleLockOwner = () => {
+    setOwnerUnlocked(false);
+    try {
+      localStorage.removeItem(STORAGE_OWNER_UNLOCKED);
+    } catch {
+      // ignore
+    }
+  };
+
   if (driverMode) {
+    return <DriverInputPage onSubmitRecord={handleSaveRecord} />;
+  }
+
+  if (!ownerUnlocked) {
     return (
-      <DriverInputPage
-        onSubmitRecord={handleSaveRecord}
-        onGoDashboard={openDashboardPage}
+      <OwnerPinGate
+        onUnlock={handleUnlockOwner}
+        onOpenDriverForm={openDriverPage}
       />
     );
   }
@@ -510,6 +542,15 @@ export default function App() {
               <Download className="h-3.5 w-3.5" />
               Export Excel
             </button>
+
+            <button
+              onClick={handleLockOwner}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-rose-50 hover:text-rose-600"
+              title="Kunci dashboard pemilik"
+            >
+              <Lock className="h-3.5 w-3.5" />
+              Kunci
+            </button>
           </div>
         </div>
 
@@ -518,16 +559,7 @@ export default function App() {
             {TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
-              if (driverMode) {
-    return (
-      <DriverInputPage
-        onSubmitRecord={handleSaveRecord}
-        onGoDashboard={openDashboardPage}
-      />
-    );
-  }
-
-  return (
+              return (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}

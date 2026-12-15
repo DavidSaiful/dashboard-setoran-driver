@@ -5,7 +5,6 @@ import {
   Receipt,
   CheckCircle2,
   Send,
-  ArrowLeft,
   Trash2,
   MessageCircle,
   Cloud,
@@ -15,7 +14,7 @@ import { deriveStatus } from '../utils/excelParser';
 import { compressImageFile } from '../utils/imageCompressor';
 import { isSupabaseConfigured } from '../lib/supabase';
 
-export default function DriverInputPage({ onSubmitRecord, onGoDashboard }) {
+export default function DriverInputPage({ onSubmitRecord }) {
   const today = new Date().toISOString().slice(0, 10);
   const [tanggal, setTanggal] = useState(today);
   const [grab, setGrab] = useState('');
@@ -215,14 +214,6 @@ export default function DriverInputPage({ onSubmitRecord, onGoDashboard }) {
             >
               Input Tanggal Lain
             </button>
-
-            <button
-              type="button"
-              onClick={onGoDashboard}
-              className="w-full py-2 text-xs font-semibold text-indigo-600 hover:underline"
-            >
-              Buka Dashboard Utama
-            </button>
           </div>
         </div>
       </div>
@@ -251,15 +242,6 @@ export default function DriverInputPage({ onSubmitRecord, onGoDashboard }) {
               </p>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={onGoDashboard}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Dashboard
-          </button>
         </div>
 
         <form
