@@ -1,9 +1,11 @@
 import {
-  getServiceSupabase,
+  getServiceClient,
   isOwnerRequest,
   readBody,
   sendJson,
   isUuid,
+  logSupabaseError,
+  describeSupabaseError,
 } from '../_lib/server.js';
 import { cleanDriverFields, nameTaken } from '../_lib/drivers.js';
 
@@ -12,12 +14,8 @@ export default async function handler(req, res) {
   if (req.method !== 'PATCH') return sendJson(res, 405, { error: 'Method not allowed.' });
   if (!isOwnerRequest(req)) return sendJson(res, 401, { error: 'Unauthorized. Khusus pemilik.' });
 
-  const supabase = getServiceSupabase();
-  if (!supabase) {
-    return sendJson(res, 500, {
-      error: 'Server belum dikonfigurasi: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY belum diisi di Vercel.',
-    });
-  }
+  const { supabase, error: cfgError } = getServiceClient('drivers/id');
+  if (!supabase) return sendJson(res, 500, { error: cfgError });
 
   const id = String(req.query?.id || '');
   if (!isUuid(id)) return sendJson(res, 400, { error: 'ID driver tidak valid.' });
@@ -40,6 +38,7 @@ export default async function handler(req, res) {
     if (!data) return sendJson(res, 404, { error: 'Driver tidak ditemukan.' });
     return sendJson(res, 200, { driver: data });
   } catch (err) {
-    return sendJson(res, 500, { error: err.message || 'Terjadi kesalahan server.' });
+    logSupabaseError('drivers/id', err);
+    return sendJson(res, 500, { error: describeSupabaseError(err) });
   }
 }

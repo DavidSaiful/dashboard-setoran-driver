@@ -1,13 +1,16 @@
-import { getServiceSupabase, isOwnerRequest, readBody, sendJson } from '../_lib/server.js';
+import {
+  getServiceClient,
+  isOwnerRequest,
+  readBody,
+  sendJson,
+  logSupabaseError,
+  describeSupabaseError,
+} from '../_lib/server.js';
 import { cleanDriverFields, nameTaken } from '../_lib/drivers.js';
 
 export default async function handler(req, res) {
-  const supabase = getServiceSupabase();
-  if (!supabase) {
-    return sendJson(res, 500, {
-      error: 'Server belum dikonfigurasi: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY belum diisi di Vercel.',
-    });
-  }
+  const { supabase, error: cfgError } = getServiceClient('drivers');
+  if (!supabase) return sendJson(res, 500, { error: cfgError });
   const owner = isOwnerRequest(req);
 
   try {
@@ -50,6 +53,7 @@ export default async function handler(req, res) {
 
     return sendJson(res, 405, { error: 'Method not allowed.' });
   } catch (err) {
-    return sendJson(res, 500, { error: err.message || 'Terjadi kesalahan server.' });
+    logSupabaseError('drivers', err);
+    return sendJson(res, 500, { error: describeSupabaseError(err) });
   }
 }

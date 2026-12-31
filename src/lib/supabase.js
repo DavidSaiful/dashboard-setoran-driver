@@ -3,11 +3,35 @@ import { createClient } from '@supabase/supabase-js';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() || '';
 
+// Pengaman: kunci SECRET tidak boleh ada di browser. Variabel VITE_* tertanam di JavaScript publik.
+function detectBrowserKeyProblem(key) {
+  if (!key) return '';
+  const msg =
+    'VITE_SUPABASE_ANON_KEY berisi kunci RAHASIA (secret/service_role). Ganti dengan kunci publishable ' +
+    '(sb_publishable_...) lalu ROTATE kunci rahasia di Supabase, dan redeploy.';
+  if (key.startsWith('sb_secret_')) return msg;
+  if (key.startsWith('eyJ') && key.split('.').length === 3) {
+    try {
+      const b64 = key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      if (JSON.parse(atob(b64)).role === 'service_role') return msg;
+    } catch {
+      // bukan JWT yang bisa dibaca -> biarkan server Supabase yang menilai
+    }
+  }
+  return '';
+}
+
+export const supabaseKeyProblem = detectBrowserKeyProblem(supabaseAnonKey);
+if (supabaseKeyProblem) console.error(`[supabase] ${supabaseKeyProblem}`);
+
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
-export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabaseAnonKey)
-  : null;
+// Jika kunci salah, klien browser TIDAK dibuat (kunci rahasia tidak boleh dikirim dari browser).
+// Penyimpanan setoran tetap aman karena lewat API server (/api/records/save).
+export const supabase =
+  isSupabaseConfigured && !supabaseKeyProblem
+    ? createClient(supabaseUrl, supabaseAnonKey)
+    : null;
 
 export function recordToDb(r) {
   return {
@@ -216,6 +240,7 @@ export async function replaceAllRecordsCloud(records) {
 }
 
 export async function deleteRecordById(id) {
+  if (supabaseKeyProblem) throw new Error(supabaseKeyProblem);
   if (!supabase) return;
   const { error } = await supabase.from('daily_records').delete().eq('id', id);
   if (error) throw error;

@@ -24,6 +24,7 @@ import { parseCsvText, exportRecordsToExcel } from './utils/excelParser';
 import { formatMonthLabel, formatMonthShort, formatRupiah, getPayrollPeriod } from './utils/formatters';
 import {
   isSupabaseConfigured,
+  supabaseKeyProblem,
   supabase,
   fetchAllRecords,
   upsertRecord,
@@ -177,7 +178,7 @@ export default function App() {
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [toast, setToast] = useState('');
   const [cloudStatus, setCloudStatus] = useState(
-    isSupabaseConfigured ? 'connecting' : 'local'
+    supabaseKeyProblem ? 'error' : isSupabaseConfigured ? 'connecting' : 'local'
   );
 
   useEffect(() => {
@@ -965,6 +966,16 @@ export default function App() {
       </header>
 
       <main className="mx-auto mt-6 max-w-7xl space-y-6 px-4 sm:px-6">
+        {supabaseKeyProblem && (
+          <div className="flex items-start gap-3 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3.5 text-xs leading-relaxed text-rose-800 shadow-xs sm:text-sm">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>
+              <strong>Konfigurasi kunci Supabase salah.</strong> {supabaseKeyProblem}{' '}
+              Sampai diperbaiki, data dari Cloud tidak dimuat dan perubahan utang/pengeluaran hanya
+              tersimpan di browser ini.
+            </p>
+          </div>
+        )}
         {activeTab === 'overview' && (
           <>
             {isOverBudget20 && (

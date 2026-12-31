@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { getServiceClient } from '../_lib/server.js';
 
 function getTodayWib() {
   const now = new Date();
@@ -7,20 +7,10 @@ function getTodayWib() {
 }
 
 export default async function handler(req, res) {
-  const url =
-    process.env.SUPABASE_URL ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    process.env.VITE_SUPABASE_URL;
-  const key =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.VITE_SUPABASE_ANON_KEY;
-
-  if (!url || !key) {
-    return res.status(500).json({ error: 'Konfigurasi Supabase belum diset.' });
+  const { supabase, error: cfgError } = getServiceClient('cron/daily-trips-summary');
+  if (!supabase) {
+    return res.status(500).json({ error: cfgError });
   }
-
-  const supabase = createClient(url, key, { auth: { persistSession: false } });
   const today = getTodayWib();
 
   const [{ data: trips }, { data: records }] = await Promise.all([

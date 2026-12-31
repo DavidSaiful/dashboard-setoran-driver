@@ -1,20 +1,6 @@
-import { createClient } from '@supabase/supabase-js';
+import { getServiceClient } from '../_lib/server.js';
 
 const VALID_SOURCES = new Set(['family_link', 'maps_timeline', 'manual']);
-
-function getServerSupabase() {
-  const url =
-    process.env.SUPABASE_URL ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    process.env.VITE_SUPABASE_URL;
-  const key =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.VITE_SUPABASE_ANON_KEY;
-
-  if (!url || !key) return null;
-  return createClient(url, key, { auth: { persistSession: false } });
-}
 
 function validateTripItem(item, index) {
   if (!item || typeof item !== 'object') {
@@ -58,9 +44,9 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Validasi skema gagal.', details: errors });
   }
 
-  const supabase = getServerSupabase();
+  const { supabase, error: cfgError } = getServiceClient('trips/import');
   if (!supabase) {
-    return res.status(500).json({ error: 'Konfigurasi Supabase di server belum lengkap.' });
+    return res.status(500).json({ error: cfgError });
   }
 
   const rows = items.map((item) => ({

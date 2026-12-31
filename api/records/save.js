@@ -1,11 +1,13 @@
 import {
-  getServiceSupabase,
+  getServiceClient,
   isOwnerRequest,
   readBody,
   sendJson,
   isUuid,
   isValidIsoDate,
   makeRecordId,
+  logSupabaseError,
+  describeSupabaseError,
 } from '../_lib/server.js';
 
 const STATUSES = new Set(['Lunas', 'Selisih', 'Tidak Setor', 'Libur']);
@@ -44,12 +46,8 @@ function cleanImage(v, label, errors) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed. Gunakan POST.' });
 
-  const supabase = getServiceSupabase();
-  if (!supabase) {
-    return sendJson(res, 500, {
-      error: 'Server belum dikonfigurasi: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY belum diisi di Vercel.',
-    });
-  }
+  const { supabase, error: cfgError } = getServiceClient('records/save');
+  if (!supabase) return sendJson(res, 500, { error: cfgError });
   const owner = isOwnerRequest(req);
   const r = readBody(req)?.record;
   if (!r || typeof r !== 'object') return sendJson(res, 400, { error: 'Data laporan tidak ditemukan.' });
@@ -168,6 +166,7 @@ export default async function handler(req, res) {
 
     return sendJson(res, 200, { record: saved, replacedId });
   } catch (err) {
-    return sendJson(res, 500, { error: err.message || 'Terjadi kesalahan server.' });
+    logSupabaseError('records/save', err);
+    return sendJson(res, 500, { error: describeSupabaseError(err) });
   }
 }
