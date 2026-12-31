@@ -1,15 +1,20 @@
-import { getServiceClient } from '../_lib/server.js';
+import {
+  getServiceClient,
+  isOwnerRequest,
+  readBody,
+  sendJson,
+  logSupabaseError,
+  describeSupabaseError,
+} from '../_lib/server.js';
 
 export default async function handler(req, res) {
-  const ownerPin = (process.env.OWNER_PIN || process.env.VITE_OWNER_PIN || '123456').trim();
-  const reqPin = String(req.headers['x-owner-pin'] || '').trim();
-  if (reqPin !== ownerPin) {
-    return res.status(401).json({ error: 'Unauthorized. Khusus pemilik.' });
+  if (!isOwnerRequest(req)) {
+    return sendJson(res, 401, { error: 'Unauthorized. Khusus pemilik.' });
   }
 
   const { supabase, error: cfgError } = getServiceClient('trips/manage');
   if (!supabase) {
-    return res.status(500).json({ error: cfgError });
+    return sendJson(res, 500, { error: cfgError });
   }
 
   if (req.method === 'GET') {
@@ -17,13 +22,16 @@ export default async function handler(req, res) {
       .from('driver_trips')
       .select('*')
       .order('trip_date', { ascending: false });
-    if (error) return res.status(500).json({ error: error.message });
-    return res.status(200).json({ trips: data || [] });
+    if (error) {
+      logSupabaseError('trips/manage', error);
+      return sendJson(res, 500, { error: describeSupabaseError(error) });
+    }
+    return sendJson(res, 200, { trips: data || [] });
   }
 
   if (req.method === 'PATCH') {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-    if (!body?.id) return res.status(400).json({ error: 'id wajib diisi.' });
+    const body = readBody(req);
+    if (!body?.id) return sendJson(res, 400, { error: 'id wajib diisi.' });
     const status = body.status === 'verified' ? 'verified' : 'draft';
     const { data, error } = await supabase
       .from('driver_trips')
@@ -31,17 +39,23 @@ export default async function handler(req, res) {
       .eq('id', body.id)
       .select()
       .single();
-    if (error) return res.status(500).json({ error: error.message });
-    return res.status(200).json({ trip: data });
+    if (error) {
+      logSupabaseError('trips/manage', error);
+      return sendJson(res, 500, { error: describeSupabaseError(error) });
+    }
+    return sendJson(res, 200, { trip: data });
   }
 
   if (req.method === 'DELETE') {
     const id = req.query?.id;
-    if (!id) return res.status(400).json({ error: 'id wajib diisi.' });
+    if (!id) return sendJson(res, 400, { error: 'id wajib diisi.' });
     const { error } = await supabase.from('driver_trips').delete().eq('id', id);
-    if (error) return res.status(500).json({ error: error.message });
-    return res.status(200).json({ ok: true });
+    if (error) {
+      logSupabaseError('trips/manage', error);
+      return sendJson(res, 500, { error: describeSupabaseError(error) });
+    }
+    return sendJson(res, 200, { ok: true });
   }
 
-  return res.status(405).json({ error: 'Method not allowed.' });
+  return sendJson(res, 405, { error: 'Method not allowed.' });
 }

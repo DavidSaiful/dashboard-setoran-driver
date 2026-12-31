@@ -1,4 +1,11 @@
-import { getServiceClient } from '../_lib/server.js';
+import {
+  getServiceClient,
+  isOwnerRequest,
+  readBody,
+  sendJson,
+  logSupabaseError,
+  describeSupabaseError,
+} from '../_lib/server.js';
 
 const VALID_SOURCES = new Set(['family_link', 'maps_timeline', 'manual']);
 
@@ -20,19 +27,17 @@ function validateTripItem(item, index) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed. Gunakan POST.' });
+    return sendJson(res, 405, { error: 'Method not allowed. Gunakan POST.' });
   }
 
-  const ownerPin = (process.env.OWNER_PIN || process.env.VITE_OWNER_PIN || '123456').trim();
-  const reqPin = String(req.headers['x-owner-pin'] || '').trim();
-  if (reqPin !== ownerPin) {
-    return res.status(401).json({ error: 'Unauthorized. PIN pemilik tidak valid.' });
+  if (!isOwnerRequest(req)) {
+    return sendJson(res, 401, { error: 'Unauthorized. PIN pemilik tidak valid.' });
   }
 
-  const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+  const body = readBody(req);
   const items = Array.isArray(body) ? body : body?.trips;
   if (!Array.isArray(items) || items.length === 0) {
-    return res.status(400).json({ error: 'Body harus berupa array JSON riwayat perjalanan.' });
+    return sendJson(res, 400, { error: 'Body harus berupa array JSON riwayat perjalanan.' });
   }
 
   const errors = [];
@@ -41,12 +46,12 @@ export default async function handler(req, res) {
     if (err) errors.push(err);
   }
   if (errors.length > 0) {
-    return res.status(400).json({ error: 'Validasi skema gagal.', details: errors });
+    return sendJson(res, 400, { error: 'Validasi skema gagal.', details: errors });
   }
 
   const { supabase, error: cfgError } = getServiceClient('trips/import');
   if (!supabase) {
-    return res.status(500).json({ error: cfgError });
+    return sendJson(res, 500, { error: cfgError });
   }
 
   const rows = items.map((item) => ({
@@ -74,10 +79,11 @@ export default async function handler(req, res) {
     .select();
 
   if (error) {
-    return res.status(500).json({ error: error.message });
+    logSupabaseError('trips/import', error);
+    return sendJson(res, 500, { error: describeSupabaseError(error) });
   }
 
-  return res.status(200).json({
+  return sendJson(res, 200, {
     ok: true,
     imported: data?.length || rows.length,
     trips: data || [],
