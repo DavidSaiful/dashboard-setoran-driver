@@ -32,9 +32,17 @@ export function cleanDriverFields(body, { requireName }) {
 }
 
 export async function nameTaken(supabase, name, exceptId = null) {
-  let q = supabase.from('drivers').select('id').ilike('name', escapeLike(name)).limit(1);
+  let q = supabase.from('drivers').select('id,name,is_active').ilike('name', escapeLike(name)).limit(1);
   if (exceptId) q = q.neq('id', exceptId);
   const { data, error } = await q;
   if (error) throw error;
-  return (data || []).length > 0;
+  return data?.[0] || null;
+}
+
+export function duplicateNameMessage(existing) {
+  if (!existing) return '';
+  if (existing.is_active === false) {
+    return `Driver bernama "${existing.name}" sudah ada dengan status Nonaktif. Silakan aktifkan kembali di daftar driver.`;
+  }
+  return `Driver bernama "${existing.name}" sudah ada.`;
 }

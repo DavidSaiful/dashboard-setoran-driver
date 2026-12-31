@@ -6,7 +6,7 @@ import {
   logSupabaseError,
   describeSupabaseError,
 } from '../_lib/server.js';
-import { cleanDriverFields, nameTaken } from '../_lib/drivers.js';
+import { cleanDriverFields, nameTaken, duplicateNameMessage } from '../_lib/drivers.js';
 
 export default async function handler(req, res) {
   const { supabase, error: cfgError } = getServiceClient('drivers');
@@ -39,8 +39,9 @@ export default async function handler(req, res) {
       if (!owner) return sendJson(res, 401, { error: 'Unauthorized. Khusus pemilik.' });
       const { out, errors } = cleanDriverFields(readBody(req), { requireName: true });
       if (errors.length) return sendJson(res, 400, { error: errors.join(' ') });
-      if (await nameTaken(supabase, out.name)) {
-        return sendJson(res, 409, { error: `Driver bernama "${out.name}" sudah ada.` });
+      const dup = await nameTaken(supabase, out.name);
+      if (dup) {
+        return sendJson(res, 409, { error: duplicateNameMessage(dup) });
       }
       const { data, error } = await supabase
         .from('drivers')

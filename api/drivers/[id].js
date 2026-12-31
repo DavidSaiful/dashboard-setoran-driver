@@ -7,7 +7,7 @@ import {
   logSupabaseError,
   describeSupabaseError,
 } from '../_lib/server.js';
-import { cleanDriverFields, nameTaken } from '../_lib/drivers.js';
+import { cleanDriverFields, nameTaken, duplicateNameMessage } from '../_lib/drivers.js';
 
 // PATCH /api/drivers/:id  -> edit data atau aktif/nonaktif. Tidak ada hard delete.
 export default async function handler(req, res) {
@@ -25,8 +25,11 @@ export default async function handler(req, res) {
   if (Object.keys(out).length === 0) return sendJson(res, 400, { error: 'Tidak ada data yang diubah.' });
 
   try {
-    if (out.name && (await nameTaken(supabase, out.name, id))) {
-      return sendJson(res, 409, { error: `Driver bernama "${out.name}" sudah ada.` });
+    if (out.name) {
+      const dup = await nameTaken(supabase, out.name, id);
+      if (dup) {
+        return sendJson(res, 409, { error: duplicateNameMessage(dup) });
+      }
     }
     const { data, error } = await supabase
       .from('drivers')

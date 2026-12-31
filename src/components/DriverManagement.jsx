@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus, Pencil, Power, X, Users, RefreshCw } from 'lucide-react';
+import { Plus, Pencil, Power, X, Users, RefreshCw, Search } from 'lucide-react';
 import { createDriver, updateDriver } from '../lib/driversApi';
 import { formatDateID } from '../utils/formatters';
 
@@ -12,6 +12,7 @@ export default function DriverManagement({ drivers, error, records, onReload, sh
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState('');
   const [filter, setFilter] = useState('all'); // all | active | inactive
+  const [search, setSearch] = useState('');
 
   const stats = useMemo(() => {
     const map = new Map();
@@ -25,9 +26,18 @@ export default function DriverManagement({ drivers, error, records, onReload, sh
     return map;
   }, [records]);
 
-  const shown = drivers.filter((d) =>
-    filter === 'all' ? true : filter === 'active' ? d.is_active : !d.is_active
-  );
+  const q = search.trim().toLowerCase();
+  const shown = drivers.filter((d) => {
+    if (filter === 'active' && !d.is_active) return false;
+    if (filter === 'inactive' && d.is_active) return false;
+    if (!q) return true;
+    return (
+      (d.name || '').toLowerCase().includes(q) ||
+      (d.vehicle_plate || '').toLowerCase().includes(q) ||
+      (d.phone || '').toLowerCase().includes(q) ||
+      (d.email || '').toLowerCase().includes(q)
+    );
+  });
 
   const openNew = () => {
     setForm(EMPTY);
@@ -50,19 +60,33 @@ export default function DriverManagement({ drivers, error, records, onReload, sh
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (!form.name.trim()) {
+    const cleanName = form.name.trim().replace(/\s+/g, ' ');
+    if (!cleanName) {
       setFormError('Nama driver wajib diisi.');
       return;
     }
+    const exceptId = editing && editing !== 'new' ? editing.id : null;
+    const dup = drivers.find(
+      (d) => d.id !== exceptId && (d.name || '').trim().replace(/\s+/g, ' ').toLowerCase() === cleanName.toLowerCase()
+    );
+    if (dup) {
+      setFormError(
+        dup.is_active === false
+          ? `Driver bernama "${dup.name}" sudah ada dengan status Nonaktif. Silakan aktifkan kembali di daftar driver.`
+          : `Driver bernama "${dup.name}" sudah ada.`
+      );
+      return;
+    }
+    const payload = { ...form, name: cleanName };
     setSaving(true);
     setFormError('');
     try {
       if (editing === 'new') {
-        await createDriver(form);
-        showToast(`Driver "${form.name.trim()}" ditambahkan.`);
+        await createDriver(payload);
+        showToast(`Driver "${cleanName}" ditambahkan.`);
       } else {
-        await updateDriver(editing.id, form);
-        showToast(`Data driver "${form.name.trim()}" diperbarui.`);
+        await updateDriver(editing.id, payload);
+        showToast(`Data driver "${cleanName}" diperbarui.`);
       }
       setEditing(null);
       await onReload();
@@ -111,6 +135,16 @@ export default function DriverManagement({ drivers, error, records, onReload, sh
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari nama / plat / HP..."
+              className="w-44 rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-8 text-xs font-medium text-slate-700 outline-none focus:border-indigo-400 focus:bg-white sm:w-52"
+            />
+          </div>
           <select
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
